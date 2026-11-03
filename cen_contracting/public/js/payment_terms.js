@@ -5,10 +5,18 @@ const PAYMENT_TERM_OPTION = 'cen_contracting.cen_contracting.doctype.payment_ter
 ["Quotation", "Sales Order", "Sales Invoice"].forEach((doctype) => {
     frappe.ui.form.on(doctype, {
         setup: function(frm) {
-            frm.set_df_property('cen_payment_terms', 'ignore_validation', 1);
             frm.set_query('cen_payment_terms', () => ({
                 query: `${PAYMENT_TERM_OPTION}.get_payment_term_options`
             }));
+        },
+        refresh: function(frm) {
+            // set_df_property writes into frappe.meta's per-docname docfield copy, while "setup"
+            // only fires once per form controller for whichever docname was active the first time
+            // this doctype's form was built - every document opened afterwards (a new quotation, a
+            // duplicate) got its own fresh copy without ignore_validation, so Autocomplete's
+            // validate() silently blanked out any typed term that wasn't one of the saved options.
+            // Doing it on "refresh" instead re-applies it for every document, every time.
+            frm.set_df_property('cen_payment_terms', 'ignore_validation', 1);
         },
         onload: function(frm) {
             // New documents start with the default term; ones created from another document keep the copied term
